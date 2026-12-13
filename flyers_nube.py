@@ -7,13 +7,13 @@ PORT = 8765
 
 UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36'}
 
+from concurrent.futures import ThreadPoolExecutor
 
-def ddg_images(q):
-    from concurrent.futures import ThreadPoolExecutor
 
 def buscar_tienda(args):
     dom, q = args
-    u = 'https://' + dom + '/api/catalog_system/pub/products/search?' + urllib.parse.urlencode({'ft': q, '_from': 0, '_to': 14})
+    u = dom + '/api/catalog_system/pub/products/search?' + urllib.parse.urlencode({'ft': q, '_from': 0, '_to': 14})
+
     try:
         raw = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=6).read()
     except urllib.error.HTTPError as e:
