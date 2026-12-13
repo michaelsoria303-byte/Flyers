@@ -9,14 +9,42 @@ UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/1
 
 
 def ddg_images(q):
-    u2 = 'https://www.vea.com.ar/api/catalog_system/pub/products/search?' + urllib.parse.urlencode({"ft": q, "_from": 0, "_to": 19})
+    from concurrent.futures import ThreadPoolExecutor
+
+def buscar_tienda(args):
+    dom, q = args
+    u = 'https://' + dom + '/api/catalog_system/pub/products/search?' + urllib.parse.urlencode({'ft': q, '_from': 0, '_to': 14})
     try:
-        raw = urllib.request.urlopen(urllib.request.Request(u2, headers={"User-Agent":"Mozilla/5.0"}), timeout=12).read()
+        raw = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=6).read()
     except urllib.error.HTTPError as e:
-        if e.code == 206: raw = e.read()
-        else: raise
-    d = json.loads(raw.decode("utf-8","ignore"))
-    return [{"t": it["images"][0]["imageUrl"], "i": it["images"][0]["imageUrl"], "n": pr["productName"]} for pr in d for it in pr.get("items",[])[:1] if it.get("images")]
+        if e.code == 206:
+            raw = e.read()
+        else:
+            return []
+    except Exception:
+        return []
+    try:
+        res = []
+        for pr in json.loads(raw.decode('utf-8', 'ignore')):
+            for it in pr.get('items', [])[:1]:
+                if it.get('images'):
+                    im = it['images'][0]['imageUrl']
+                    res.append({'t': im, 'i': im, 'n': pr.get('productName', q)})
+        return res
+    except Exception:
+        return []
+
+def ddg_images(q):
+    tiendas = ['https://vea.com.ar', 'https://jumbo.com.ar', 'https://disco.com.ar', 'https://masonline.com.ar']
+    out, seen = [], set()
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for lista in ex.map(buscar_tienda, [(d, q) for d in tiendas]):
+            for item in lista:
+                clave = item['n'].lower().strip()
+                if clave not in seen:
+                    seen.add(clave)
+                    out.append(item)
+    return out[:40]
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
